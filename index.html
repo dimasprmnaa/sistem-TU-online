@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sistem TU Online</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Poppins;margin:0}
+body{background:#f5f6fa}
+.hidden{display:none}
+#loginBox{height:100vh;display:flex;justify-content:center;align-items:center}
+.login-card{background:#fff;padding:30px;width:350px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.15);text-align:center}
+.login-card h2{color:#0a3d62}
+.login-card h4{margin-bottom:20px;font-weight:400}
+.login-card input{width:100%;padding:10px;margin:10px 0;border-radius:6px;border:1px solid #ccc}
+.login-card button{width:100%;padding:10px;background:#0a3d62;color:#fff;border:none;border-radius:6px;cursor:pointer}
+#app{display:flex;height:100vh}
+aside{width:240px;background:#0a3d62;color:#fff;padding:20px;transition:.3s}
+aside.hide{transform:translateX(-100%)}
+aside h3{margin-bottom:20px}
+aside button{width:100%;padding:10px;margin:6px 0;border:none;background:none;color:#fff;text-align:left;border-radius:6px;cursor:pointer}
+aside button.active,aside button:hover{background:#0be881;color:#000}
+main{flex:1;padding:20px;overflow:auto}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.hamburger{font-size:26px;cursor:pointer}
+.account{background:#0a3d62;color:#fff;padding:8px 16px;border-radius:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 5px 15px rgba(0,0,0,.08)}
+.page-title{font-size:28px;margin-bottom:20px}
+.form-box{background:#fff;padding:20px;border-radius:12px;max-width:600px;box-shadow:0 5px 15px rgba(0,0,0,.08)}
+.form-box input{width:100%;padding:10px;margin-bottom:10px}
+.btn-primary{width:100%;padding:12px;background:#0a3d62;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-top:5px}
+.btn-danger{background:#ff4757;color:#fff;border:none;padding:6px 10px;border-radius:4px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:20px;background:#fff}
+th,td{padding:10px;border:1px solid #ddd;text-align:center}
+th{background:#0a3d62;color:#fff}
+.watermark{position:fixed;bottom:10px;right:15px;font-size:12px;color:rgba(0,0,0,.35);user-select:none;pointer-events:none;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginBox">
+ <div class="login-card">
+  <h2>Sistem TU Online</h2>
+  <h4>SMP Negeri 5 Panggarangan</h4>
+  <input id="user" placeholder="Username">
+  <input id="pass" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+ </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+ <aside id="sidebar">
+  <h3>SMPN 5 Panggarangan</h3>
+  <button onclick="showPage('dashboard')" class="active">Dashboard</button>
+  <button onclick="showPage('masuk')">Surat Masuk</button>
+  <button onclick="showPage('keluar')">Surat Keluar</button>
+  <button onclick="showPage('arsip')">Arsip</button>
+  <button onclick="showPage('setting')">Pengaturan</button>
+  <button onclick="showPage('privacy')">Kebijakan Privasi</button>
+  <button onclick="logout()">Logout</button>
+ </aside>
+
+ <main>
+  <header>
+   <span class="hamburger" onclick="toggleSidebar()">☰</span>
+   <div class="account">Dimas Permana Putra</div>
+  </header>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard">
+   <div class="cards">
+    <div class="card">Surat Masuk: <b id="jm">0</b></div>
+    <div class="card">Surat Keluar: <b id="jk">0</b></div>
+    <div class="card">Arsip: <b id="ja">0</b></div>
+    <div class="card">Laporan</div>
+   </div>
+  </section>
+
+  <!-- SURAT MASUK -->
+  <section id="masuk" class="hidden">
+   <h2 class="page-title">Surat Masuk</h2>
+   <div class="form-box">
+    <input id="noM" placeholder="Nomor Surat">
+    <input id="orgM" placeholder="Pengirim">
+    <input id="perM" placeholder="Perihal">
+    <input type="date" id="tglM">
+    <input type="file" id="fileM">
+    <button class="btn-primary" onclick="addMasuk()">Simpan</button>
+   </div>
+   <table>
+    <thead><tr><th>No</th><th>No Surat</th><th>Pengirim</th><th>Perihal</th><th>Tanggal</th><th>File</th><th>Aksi</th></tr></thead>
+    <tbody id="listMasuk"></tbody>
+   </table>
+  </section>
+
+  <!-- SURAT KELUAR -->
+  <section id="keluar" class="hidden">
+   <h2 class="page-title">Surat Keluar</h2>
+   <div class="form-box">
+    <input id="noK" placeholder="Nomor Surat">
+    <input id="orgK" placeholder="Tujuan">
+    <input id="perK" placeholder="Perihal">
+    <input type="date" id="tglK">
+    <input type="file" id="fileK">
+    <button class="btn-primary" onclick="addKeluar()">Simpan</button>
+   </div>
+   <table>
+    <thead><tr><th>No</th><th>No Surat</th><th>Tujuan</th><th>Perihal</th><th>Tanggal</th><th>File</th><th>Aksi</th></tr></thead>
+    <tbody id="listKeluar"></tbody>
+   </table>
+  </section>
+
+  <!-- ARSIP -->
+  <section id="arsip" class="hidden">
+   <h2 class="page-title">Arsip</h2>
+   <div class="form-box">
+    <input id="noA" placeholder="Nomor Surat">
+    <input id="perA" placeholder="Perihal">
+    <input type="date" id="tglA">
+    <input type="file" id="fileA">
+    <button class="btn-primary" onclick="addArsip()">Simpan Arsip</button>
+   </div>
+   <table>
+    <thead><tr><th>No</th><th>No Surat</th><th>Perihal</th><th>Tanggal</th><th>File</th><th>Aksi</th></tr></thead>
+    <tbody id="listArsip"></tbody>
+   </table>
+  </section>
+
+  <!-- PENGATURAN -->
+  <section id="setting" class="hidden">
+   <h2 class="page-title">Pengaturan Sistem</h2>
+   <div class="form-box">
+     <input value="SMP Negeri 5 Panggarangan">
+     <input value="Dimas Permana Putra">
+     <button class="btn-primary">Simpan Pengaturan</button>
+     <hr>
+     <button class="btn-primary" onclick="backupToLaptop()">Backup Semua ke Laptop</button>
+   </div>
+  </section>
+
+  <!-- PRIVASI -->
+  <section id="privacy" class="hidden">
+   <h2 class="page-title">Kebijakan Privasi</h2>
+   <div class="form-box">
+    <p>Sistem TU Online ini adalah sistem resmi internal SMP Negeri 5 Panggarangan.</p><br>
+    <p>Seluruh isi, data, desain, dan dokumen dilindungi dan tidak boleh disalin atau diduplikasi tanpa izin.</p><br>
+    <b>© Dimas Permana Putra</b>
+   </div>
+  </section>
+
+ </main>
+</div>
+
+<div class="watermark">© Sistem TU Online 2025 — By Dimas Permana Putra</div>
+
+<script>
+let masuk=[],keluar=[],arsip=[];
+
+/* ===== LOGIN & UI ===== */
+function login(){
+ if(user.value==="Dimas Permana Putra" && pass.value==="1234"){
+  loginBox.style.display="none";
+  app.classList.remove("hidden");
+  loadData();
+ } else alert("Login salah");
+}
+function logout(){
+ loginBox.style.display="flex";
+ app.classList.add("hidden");
+ user.value = "";
+ pass.value = "";
+}
+function toggleSidebar(){sidebar.classList.toggle("hide")}
+function showPage(id){
+ document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll("aside button").forEach(b=>b.classList.remove("active"));
+ event.target.classList.add("active");
+}
+
+/* ===== DATA SURAT ===== */
+function addMasuk(){uploadFile(fileM,noM.value,orgM.value,perM.value,tglM.value,"masuk")}
+function addKeluar(){uploadFile(fileK,noK.value,orgK.value,perK.value,tglK.value,"keluar")}
+function addArsip(){uploadFile(fileA,noA.value,"","",tglA.value,"arsip")}
+
+function uploadFile(fileInput,no,org,per,tgl,type){
+ let f=fileInput.files[0]; if(!f)return;
+ let reader=new FileReader();
+ reader.onload=function(e){
+   let obj={no:no,org:org,per:per,t:tgl,file:e.target.result,name:f.name};
+   if(type==="masuk"){masuk.push(obj); arsip.push({...obj});}
+   if(type==="keluar"){keluar.push(obj); arsip.push({...obj});}
+   if(type==="arsip"){arsip.push(obj);}
+   saveData(); render();
+ }
+ reader.readAsDataURL(f);
+}
+
+function del(arr,i){arr.splice(i,1); saveData(); render();}
+
+function render(){
+ jm.textContent=masuk.length;
+ jk.textContent=keluar.length;
+ ja.textContent=arsip.length;
+
+ function createRow(d,i,arr){
+  let fileURL = d.file;
+  return `<tr>
+   <td>${i+1}</td>
+   <td>${d.no}</td>
+   <td>${d.org || ''}</td>
+   <td>${d.per}</td>
+   <td>${d.t}</td>
+   <td>
+     <a href="${fileURL}" target="_blank" rel="noopener noreferrer">Lihat</a> | 
+     <a href="${fileURL}" download="${d.name}">Download</a>
+   </td>
+   <td><button class="btn-danger" onclick="del(${arr},${i})">Hapus</button></td>
+  </tr>`;
+ }
+
+ listMasuk.innerHTML = masuk.map((d,i)=>createRow(d,i,'masuk')).join('');
+ listKeluar.innerHTML = keluar.map((d,i)=>createRow(d,i,'keluar')).join('');
+ listArsip.innerHTML = arsip.map((d,i)=>createRow(d,i,'arsip')).join('');
+}
+
+/* ===== LOCALSTORAGE ===== */
+function saveData(){
+ localStorage.setItem('masuk', JSON.stringify(masuk));
+ localStorage.setItem('keluar', JSON.stringify(keluar));
+ localStorage.setItem('arsip', JSON.stringify(arsip));
+}
+function loadData(){
+ let m = localStorage.getItem('masuk');
+ let k = localStorage.getItem('keluar');
+ let a = localStorage.getItem('arsip');
+ if(m) masuk = JSON.parse(m);
+ if(k) keluar = JSON.parse(k);
+ if(a) arsip = JSON.parse(a);
+ render();
+}
+
+/* ===== BACKUP KE LAPTOP ===== */
+async function backupToLaptop() {
+    const zip = new JSZip();
+    const masukFolder = zip.folder("Surat_Masuk");
+    const keluarFolder = zip.folder("Surat_Keluar");
+    const arsipFolder = zip.folder("Arsip");
+
+    for (const f of masuk) {
+        const blob = await (await fetch(f.file)).blob();
+        masukFolder.file(f.name, blob);
+    }
+    for (const f of keluar) {
+        const blob = await (await fetch(f.file)).blob();
+        keluarFolder.file(f.name, blob);
+    }
+    for (const f of arsip) {
+        const blob = await (await fetch(f.file)).blob();
+        arsipFolder.file(f.name, blob);
+    }
+
+    zip.generateAsync({type:"blob"}).then(function(content){
+        saveAs(content, "Backup_Sistem_TU_Online.zip");
+    });
+}
+
+/* Proteksi dasar */
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey && ["c","u","s"].includes(e.key.toLowerCase())) e.preventDefault();
+});
+</script>
+</body>
+</html>
